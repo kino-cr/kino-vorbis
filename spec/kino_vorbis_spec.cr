@@ -645,4 +645,32 @@ describe Kino::Vorbis do
     vec[1].should be_close(3.0, 1e-6)
     vec[2].should be_close(4.5, 1e-6)
   end
+
+  it "auto-finishes streams with Encoder.open, returns block value, and tolerates manual finish" do
+    samples = generate_test_signal(4_096, 48_000, 2)
+
+    io = IO::Memory.new
+    ret = Kino::Vorbis::Encoder.open(io, 48_000, 2) do |enc|
+      enc.write_interleaved(samples)
+      :vorbis_done
+    end
+    ret.should eq(:vorbis_done)
+    io.rewind
+    dec = Kino::Vorbis.decode(io)
+    dec.sample_rate.should eq(48_000)
+    dec.channels.should eq(2)
+    dec.frames.should eq(4_096)
+    pearson_correlation(samples, dec.samples).should be > 0.99
+
+    io2 = IO::Memory.new
+    Kino::Vorbis::Encoder.open(io2, 48_000, 2) do |enc|
+      enc.write_interleaved(samples)
+      enc.finish
+      55
+    end.should eq(55)
+    io2.rewind
+    dec2 = Kino::Vorbis.decode(io2)
+    dec2.frames.should eq(4_096)
+    pearson_correlation(samples, dec2.samples).should be > 0.99
+  end
 end

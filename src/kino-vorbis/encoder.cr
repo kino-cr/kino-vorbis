@@ -112,6 +112,15 @@ module Kino::Vorbis
       write_headers
     end
 
+    # Creates an `Encoder`, yields it to the block, and automatically calls `#finish`
+    # on normal completion. Returns the block's value.
+    def self.open(*args, **kwargs, &)
+      encoder = new(*args, **kwargs)
+      result = yield encoder
+      encoder.finish
+      result
+    end
+
     def write_interleaved(samples : Slice(Float32)) : Nil
       raise Error.new("Encoder already finished") if @finished
       raise Error.new("Interleaved sample slice must be a multiple of channels") unless samples.size % @channels == 0
