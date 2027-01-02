@@ -8,5 +8,5 @@ authors:
 
 dependencies:
   kino-ogg:
-    github: kino-cr/kino-ogg
+    github: kino-player/kino-ogg
     branch: main
